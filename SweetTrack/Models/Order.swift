@@ -8,6 +8,19 @@ enum OrderStatus: String, Codable, CaseIterable, Identifiable {
     case delivered = "Выдан"
 
     var id: String { rawValue }
+
+    func title(language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.new, .ru): return "Новый"
+        case (.new, .en): return "New"
+        case (.inProgress, .ru): return "В работе"
+        case (.inProgress, .en): return "In progress"
+        case (.ready, .ru): return "Готов"
+        case (.ready, .en): return "Ready"
+        case (.delivered, .ru): return "Выдан"
+        case (.delivered, .en): return "Delivered"
+        }
+    }
 }
 
 @Model

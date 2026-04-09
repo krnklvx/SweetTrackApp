@@ -13,10 +13,12 @@ enum RecipeBaseUnit: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    var pickerTitle: String {
-        switch self {
-        case .grams: return "Граммы"
-        case .pieces: return "Штуки"
+    func title(language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.grams, .ru): return "Граммы"
+        case (.grams, .en): return "Grams"
+        case (.pieces, .ru): return "Штуки"
+        case (.pieces, .en): return "Pieces"
         }
     }
 }

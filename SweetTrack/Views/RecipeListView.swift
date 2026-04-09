@@ -4,10 +4,19 @@ import SwiftData
 struct RecipeListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Recipe.name, order: .forward) private var recipes: [Recipe]
+    @Query private var profiles: [UserProfile]
 
     @State private var searchText = ""
     @State private var isEditorPresented = false
     @State private var recipeToEdit: Recipe?
+
+    private var language: AppLanguage {
+        profiles.first?.language ?? .ru
+    }
+
+    private func L(_ key: AppTextKey) -> String {
+        AppText.text(key, language: language)
+    }
 
     private var filtered: [Recipe] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -20,12 +29,12 @@ struct RecipeListView: View {
             Group {
                 if filtered.isEmpty {
                     ContentUnavailableView(
-                        recipes.isEmpty ? "Рецептов пока нет" : "Ничего не найдено",
+                        recipes.isEmpty ? L(.noRecipesYet) : L(.nothingFound),
                         systemImage: "heart.text.square",
                         description: Text(
                             recipes.isEmpty
-                            ? "Нажми + и добавь первый рецепт."
-                            : "Попробуй другой запрос."
+                            ? L(.tapPlusAddFirstRecipe)
+                            : L(.tryAnotherQuery)
                         )
                     )
                 } else {
@@ -42,7 +51,7 @@ struct RecipeListView: View {
                                         Text(recipe.name)
                                             .font(.headline)
                                             .foregroundStyle(.primary)
-                                        Text("База: \(formatBase(recipe))")
+                                        Text("\(L(.base)): \(formatBase(recipe))")
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
                                     }
@@ -60,8 +69,8 @@ struct RecipeListView: View {
                     .background(AppTheme.softBackground)
                 }
             }
-            .navigationTitle("Мои рецепты")
-            .searchable(text: $searchText, prompt: "Поиск по изделию")
+            .navigationTitle(L(.myRecipes))
+            .searchable(text: $searchText, prompt: L(.searchByProduct))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

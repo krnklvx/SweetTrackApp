@@ -84,7 +84,7 @@ final class OrderFormViewModel: ObservableObject { //отслеживает из
         saveError = nil
 
         guard let price = Double(priceText.replacingOccurrences(of: ",", with: ".")) else {
-            saveError = "Цена введена неверно"
+            saveError = "invalid_price"
             return false
         }
         //проверка себестоимости

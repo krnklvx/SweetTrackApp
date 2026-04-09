@@ -11,6 +11,7 @@ private struct IngredientDraft: Identifiable {
 struct RecipeFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query private var profiles: [UserProfile]
 
     let recipe: Recipe?
 
@@ -20,27 +21,35 @@ struct RecipeFormView: View {
     @State private var ingredientRows: [IngredientDraft] = []
     @State private var stepLines: [String] = [""]
 
+    private var language: AppLanguage {
+        profiles.first?.language ?? .ru
+    }
+
+    private func L(_ key: AppTextKey) -> String {
+        AppText.text(key, language: language)
+    }
+
     var body: some View {
         Form {
-            Section("Изделие") {
-                TextField("Название", text: $name)
-                Picker("Единица рецепта", selection: $baseUnit) {
+            Section(L(.productSection)) {
+                TextField(L(.title), text: $name)
+                Picker(L(.recipeUnit), selection: $baseUnit) {
                     ForEach(RecipeBaseUnit.allCases) { u in
-                        Text(u.pickerTitle).tag(u)
+                        Text(u.title(language: language)).tag(u)
                     }
                 }
-                TextField(baseUnit == .grams ? "На сколько грамм (база)" : "За сколько штук (база)", text: $baseAmountText)
+                TextField(baseUnit == .grams ? L(.baseGramsAmount) : L(.basePiecesAmount), text: $baseAmountText)
                     .keyboardType(.decimalPad)
             }
 
-            Section("Ингредиенты") {
+            Section(L(.ingredients)) {
                 ForEach($ingredientRows) { $row in
                     VStack(alignment: .leading, spacing: 8) {
-                        TextField("Название", text: $row.name)
+                        TextField(L(.title), text: $row.name)
                         HStack {
-                            TextField("Кол-во", text: $row.amount)
+                            TextField(L(.qty), text: $row.amount)
                                 .keyboardType(.decimalPad)
-                            TextField("ед.", text: $row.unit)
+                            TextField("u.", text: $row.unit)
                                 .frame(width: 44)
                         }
                     }
@@ -50,14 +59,14 @@ struct RecipeFormView: View {
                 Button {
                     ingredientRows.append(IngredientDraft(name: "", amount: "", unit: baseUnit.shortTitle))
                 } label: {
-                    Label("Добавить ингредиент", systemImage: "plus.circle.fill")
+                    Label(L(.addIngredient), systemImage: "plus.circle.fill")
                         .foregroundStyle(AppTheme.accent)
                 }
             }
 
-            Section("Шаги приготовления") {
+            Section(L(.preparationSteps)) {
                 ForEach(stepLines.indices, id: \.self) { i in
-                    TextField("Шаг \(i + 1)", text: Binding(
+                    TextField("\(L(.step)) \(i + 1)", text: Binding(
                         get: { stepLines[i] },
                         set: { stepLines[i] = $0 }
                     ))
@@ -67,20 +76,20 @@ struct RecipeFormView: View {
                 Button {
                     stepLines.append("")
                 } label: {
-                    Label("Добавить шаг", systemImage: "plus.circle")
+                    Label(L(.addStep), systemImage: "plus.circle")
                         .foregroundStyle(AppTheme.accent)
                 }
             }
         }
         .scrollContentBackground(.hidden)
         .background(AppTheme.softBackground)
-        .navigationTitle(recipe == nil ? "Новый рецепт" : "Рецепт")
+        .navigationTitle(recipe == nil ? L(.newRecipe) : L(.recipeTitle))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Закрыть") { dismiss() }
+                Button(L(.close)) { dismiss() }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Сохранить") { save() }
+                Button(L(.save)) { save() }
                     .disabled(!canSave)
             }
         }

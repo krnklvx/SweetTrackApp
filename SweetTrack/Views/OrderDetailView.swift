@@ -4,70 +4,79 @@ import SwiftData
 struct OrderDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Query private var profiles: [UserProfile]
 
     let order: Order
 
     @State private var isEditSheetPresented = false
     @State private var showDeleteAlert = false
 
+    private var language: AppLanguage {
+        profiles.first?.language ?? .ru
+    }
+
+    private func L(_ key: AppTextKey) -> String {
+        AppText.text(key, language: language)
+    }
+
     var body: some View {
         List {
-            Section("Клиент") {
-                LabeledContent("Имя", value: order.clientName)
-                LabeledContent("Изделие", value: order.productType)
-                LabeledContent("Вес/кол-во", value: order.quantityOrWeight)
+            Section(L(.client)) {
+                LabeledContent(L(.name), value: order.clientName)
+                LabeledContent(L(.product), value: order.productType)
+                LabeledContent(L(.weightQty), value: order.quantityOrWeight)
             }
 
             if let rec = order.recipe {
-                Section("Рецепт") {
-                    LabeledContent("Из моих рецептов", value: rec.name)
+                Section(L(.recipe)) {
+                    LabeledContent(L(.fromMyRecipes), value: rec.name)
                 }
             }
 
-            Section("Сроки и статус") {
-                LabeledContent("Дата выдачи") {
+            Section(L(.deadlineAndStatus)) {
+                LabeledContent(L(.deliveryDate)) {
                     Text(order.deadline, format: .dateTime.day().month().year().hour().minute())
                 }
-                LabeledContent("Статус", value: order.status.rawValue)
+                LabeledContent(L(.status), value: order.status.title(language: language))
             }
 
-            Section("Финансы") {
-                LabeledContent("Цена", value: AppTheme.rubles(order.price))
-                LabeledContent("Себестоимость", value: AppTheme.rubles(order.cost))
-                LabeledContent("Прибыль", value: AppTheme.rubles(order.profit))
+            Section(L(.finance)) {
+                LabeledContent(L(.price), value: AppTheme.rubles(order.price))
+                LabeledContent(L(.cost), value: AppTheme.rubles(order.cost))
+                LabeledContent(L(.profit), value: AppTheme.rubles(order.profit))
                     .foregroundStyle(order.profit >= 0 ? .green : .red)
             }
 
             if hasNotes {
-                Section("Комментарий") {
+                Section(L(.comment)) {
                     Text(order.notes)
                 }
             }
 
             Section {
-                Button("Удалить заказ", role: .destructive) {
+                Button(L(.deleteOrder), role: .destructive) {
                     showDeleteAlert = true
                 }
             }
         }
-        .navigationTitle("Детали заказа")
+        .navigationTitle(L(.orderDetails))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Изменить") {
+                Button(L(.edit)) {
                     isEditSheetPresented = true
                 }
             }
         }
-        .sheet(isPresented: $isEditSheetPresented) { // при нажатии кнопки изменить выходит форма
+        .sheet(isPresented: $isEditSheetPresented) {
             NavigationStack {
                 OrderFormView(order: order)
             }
         }
-        .alert("Удалить заказ?", isPresented: $showDeleteAlert) { 
-            Button("Удалить", role: .destructive, action: deleteOrder)
-            Button("Отмена", role: .cancel) { }
+        .alert(L(.deleteOrderQuestion), isPresented: $showDeleteAlert) {
+            Button(L(.delete), role: .destructive, action: deleteOrder)
+            Button(L(.cancel), role: .cancel) { }
         } message: {
-            Text("Это действие нельзя отменить.")
+            Text(L(.cannotUndo))
         }
     }
 
@@ -75,7 +84,7 @@ struct OrderDetailView: View {
         !order.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private func deleteOrder() { //удаление заказа из базы
+    private func deleteOrder() {
         modelContext.delete(order)
         dismiss()
     }

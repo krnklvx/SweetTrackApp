@@ -4,10 +4,19 @@ import SwiftData
 struct OrderListView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Order.deadline, order: .forward) private var orders: [Order]
+    @Query private var profiles: [UserProfile]
 
     @State private var searchText = ""
     @State private var isCreateSheetPresented = false
     @State private var deadlineSort: DeadlineSort = .nearestFirst
+
+    private var language: AppLanguage {
+        profiles.first?.language ?? .ru
+    }
+
+    private func L(_ key: AppTextKey) -> String {
+        AppText.text(key, language: language)
+    }
 
     private var filteredOrders: [Order] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -23,15 +32,15 @@ struct OrderListView: View {
                 if filteredOrders.isEmpty {
                     if orders.isEmpty {
                         ContentUnavailableView(
-                            "Заказов пока нет",
+                            L(.noOrdersYet),
                             systemImage: "birthday.cake",
-                            description: Text("Нажми + и создай первый заказ.")
+                            description: Text(L(.tapPlusCreateFirstOrder))
                         )
                     } else {
                         ContentUnavailableView(
-                            "Ничего не найдено",
+                            L(.nothingFound),
                             systemImage: "magnifyingglass",
-                            description: Text("Попробуй другой текст в поиске.")
+                            description: Text(L(.tryDifferentSearch))
                         )
                     }
                 } else {
@@ -43,7 +52,7 @@ struct OrderListView: View {
                                 .listRowBackground(Color.clear)
                         }
 
-                        Section("Заказы") {
+                        Section(L(.orders)) {
                             ForEach(visibleOrders) { order in
                                 NavigationLink {
                                     OrderDetailView(order: order)
@@ -53,7 +62,7 @@ struct OrderListView: View {
                                             Text(order.clientName)
                                                 .font(.headline)
                                             Spacer()
-                                            Text(order.status.rawValue)
+                                            Text(order.status.title(language: language))
                                                 .font(.caption)
                                                 .foregroundStyle(.white)
                                                 .padding(.horizontal, 10)
@@ -75,7 +84,7 @@ struct OrderListView: View {
 
                                             Spacer()
 
-                                            Text("Прибыль: \(AppTheme.rubles(order.profit))")
+                                            Text("\(L(.profit)): \(AppTheme.rubles(order.profit))")
                                                 .font(.caption)
                                                 .foregroundStyle(order.profit >= 0 ? .green : .red)
                                         }
@@ -97,16 +106,16 @@ struct OrderListView: View {
                 }
             }
             .navigationTitle("SweetTrack")
-            .searchable(text: $searchText, prompt: "Поиск по клиенту или изделию")
+            .searchable(text: $searchText, prompt: L(.searchByClientOrProduct))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        Picker("Сортировка", selection: $deadlineSort) {
-                            Text("Сначала ближайшие").tag(DeadlineSort.nearestFirst)
-                            Text("Сначала поздние").tag(DeadlineSort.latestFirst)
+                        Picker(L(.sort), selection: $deadlineSort) {
+                            Text(L(.nearestFirst)).tag(DeadlineSort.nearestFirst)
+                            Text(L(.latestFirst)).tag(DeadlineSort.latestFirst)
                         }
                     } label: {
-                        Label("Сортировка", systemImage: "arrow.up.arrow.down.circle")
+                        Label(L(.sort), systemImage: "arrow.up.arrow.down.circle")
                     }
                 }
 
@@ -114,7 +123,7 @@ struct OrderListView: View {
                     Button {
                         isCreateSheetPresented = true
                     } label: {
-                        Label("Новый заказ", systemImage: "plus")
+                        Label(L(.newOrder), systemImage: "plus")
                     }
                 }
             }
@@ -150,6 +159,15 @@ private enum DeadlineSort {
 
 private struct DashboardCardView: View {
     let orders: [Order]
+    @Query private var profiles: [UserProfile]
+
+    private var language: AppLanguage {
+        profiles.first?.language ?? .ru
+    }
+
+    private func L(_ key: AppTextKey) -> String {
+        AppText.text(key, language: language)
+    }
 
     private var totalRevenue: Double {
         orders.reduce(0) { $0 + $1.price }
@@ -166,11 +184,11 @@ private struct DashboardCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                stat("Заказов", "\(orders.count)")
+                stat(L(.orders), "\(orders.count)")
                 Spacer()
-                stat("Выручка", AppTheme.rubles(totalRevenue))
+                stat(L(.revenue), AppTheme.rubles(totalRevenue))
                 Spacer()
-                stat("Прибыль", AppTheme.rubles(totalProfit))
+                stat(L(.profit), AppTheme.rubles(totalProfit))
             }
         }
         .padding()

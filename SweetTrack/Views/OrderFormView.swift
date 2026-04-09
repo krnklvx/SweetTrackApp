@@ -5,12 +5,20 @@ struct OrderFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
-    //запрос к бд получение рецептов отсорт по имени
     @Query(sort: \Recipe.name, order: .forward) private var recipes: [Recipe]
+    @Query private var profiles: [UserProfile]
 
     private let order: Order?
 
     @StateObject private var viewModel = OrderFormViewModel()
+
+    private var language: AppLanguage {
+        profiles.first?.language ?? .ru
+    }
+
+    private func L(_ key: AppTextKey) -> String {
+        AppText.text(key, language: language)
+    }
 
     init(order: Order?) {
         self.order = order
@@ -20,17 +28,17 @@ struct OrderFormView: View {
         Form {
             if let err = viewModel.saveError {
                 Section {
-                    Text(err)
+                    Text(localizedError(err))
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
             }
 
-            Section("Клиент и заказ") {
-                TextField("Имя клиента", text: $viewModel.clientName)
+            Section(L(.clientAndOrder)) {
+                TextField(L(.name), text: $viewModel.clientName)
 
-                Picker("Изделие", selection: $viewModel.recipeID) { //вручную или автомат
-                    Text("Вручную").tag(Optional<UUID>.none)
+                Picker(L(.product), selection: $viewModel.recipeID) {
+                    Text(L(.manual)).tag(Optional<UUID>.none)
                     ForEach(recipes) { recipe in
                         Text(recipe.name).tag(Optional.some(recipe.id))
                     }
@@ -38,60 +46,59 @@ struct OrderFormView: View {
 
                 if viewModel.recipeID != nil {
                     HStack {
-                        TextField(recipeUnitTitle + " заказа", text: $viewModel.recipeAmountText)
+                        TextField(recipeUnitTitle + " " + L(.orderSuffix), text: $viewModel.recipeAmountText)
                             .keyboardType(.decimalPad)
                         Text(recipeUnitSuffix)
                             .foregroundStyle(.secondary)
                     }
                 } else {
-                    TextField("Тип изделия (торт, капкейки...)", text: $viewModel.productType)
-                    TextField("Вес или количество", text: $viewModel.quantityOrWeight)
+                    TextField(L(.productTypeHint), text: $viewModel.productType)
+                    TextField(L(.weightOrQuantity), text: $viewModel.quantityOrWeight)
                 }
 
-                DatePicker("Дата выдачи", selection: $viewModel.deadline, displayedComponents: [.date, .hourAndMinute])
+                DatePicker(L(.deliveryDate), selection: $viewModel.deadline, displayedComponents: [.date, .hourAndMinute])
             }
 
-            Section("Финансы") {
-                TextField("Цена", text: $viewModel.priceText)
+            Section(L(.finance)) {
+                TextField(L(.price), text: $viewModel.priceText)
                     .keyboardType(.decimalPad)
-                TextField("Себестоимость", text: $viewModel.costText)
+                TextField(L(.cost), text: $viewModel.costText)
                     .keyboardType(.decimalPad)
             }
 
-            Section("Статус и заметки") {
-                Picker("Статус", selection: $viewModel.status) {
+            Section(L(.statusAndNotes)) {
+                Picker(L(.status), selection: $viewModel.status) {
                     ForEach(OrderStatus.allCases) { status in
-                        Text(status.rawValue).tag(status)
+                        Text(status.title(language: language)).tag(status)
                     }
                 }
-                TextField("Комментарий", text: $viewModel.notes, axis: .vertical)
+                TextField(L(.comment), text: $viewModel.notes, axis: .vertical)
                     .lineLimit(3...6)
             }
         }
         .scrollContentBackground(.hidden)
         .background(AppTheme.softBackground)
-        .navigationTitle(order == nil ? "Новый заказ" : "Редактировать")
+        .navigationTitle(order == nil ? L(.newOrder) : L(.edit))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Отмена") {
+                Button(L(.cancel)) {
                     dismiss()
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Сохранить") {
+                Button(L(.save)) {
                     if viewModel.save(order: order, recipes: recipes, modelContext: modelContext) {
                         dismiss()
                     }
                 }
-                .disabled(!viewModel.isFormValid) //неактивна если не валидна
+                .disabled(!viewModel.isFormValid)
             }
         }
         .onAppear {
-            viewModel.load(from: order) //при открытии экрана или загрузка данных в форму или поля очищаются
+            viewModel.load(from: order)
         }
     }
 
-    //находит выбранный рецепт
     private var selectedRecipe: Recipe? {
         recipes.first { $0.id == viewModel.recipeID }
     }
@@ -101,7 +108,16 @@ struct OrderFormView: View {
     }
 
     private var recipeUnitTitle: String {
-        guard let r = selectedRecipe else { return "Количество" }
-        return r.baseUnitEnum == .grams ? "Вес" : "Кол-во"
+        guard let r = selectedRecipe else { return L(.quantity) }
+        return r.baseUnitEnum == .grams ? L(.weight) : L(.qty)
+    }
+
+    private func localizedError(_ value: String) -> String {
+        switch value {
+        case "invalid_price":
+            return L(.invalidPrice)
+        default:
+            return value
+        }
     }
 }
