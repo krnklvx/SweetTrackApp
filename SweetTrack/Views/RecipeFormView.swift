@@ -30,59 +30,89 @@ struct RecipeFormView: View {
     }
 
     var body: some View {
-        Form {
-            Section(L(.productSection)) {
-                TextField(L(.title), text: $name)
-                Picker(L(.recipeUnit), selection: $baseUnit) {
-                    ForEach(RecipeBaseUnit.allCases) { u in
-                        Text(u.title(language: language)).tag(u)
-                    }
-                }
-                TextField(baseUnit == .grams ? L(.baseGramsAmount) : L(.basePiecesAmount), text: $baseAmountText)
-                    .keyboardType(.decimalPad)
-            }
-
-            Section(L(.ingredients)) {
-                ForEach($ingredientRows) { $row in
-                    VStack(alignment: .leading, spacing: 8) {
-                        TextField(L(.title), text: $row.name)
-                        HStack {
-                            TextField(L(.qty), text: $row.amount)
-                                .keyboardType(.decimalPad)
-                            TextField("u.", text: $row.unit)
-                                .frame(width: 44)
+        ScrollView {
+            VStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(L(.productSection))
+                    TextField(L(.title), text: $name)
+                    Picker(L(.recipeUnit), selection: $baseUnit) {
+                        ForEach(RecipeBaseUnit.allCases) { u in
+                            Text(u.title(language: language)).tag(u)
                         }
                     }
+                    TextField(baseUnit == .grams ? L(.baseGramsAmount) : L(.basePiecesAmount), text: $baseAmountText)
+                        .keyboardType(.decimalPad)
                 }
-                .onDelete { ingredientRows.remove(atOffsets: $0) }
+                .appCardStyle()
 
-                Button {
-                    ingredientRows.append(IngredientDraft(name: "", amount: "", unit: baseUnit.shortTitle))
-                } label: {
-                    Label(L(.addIngredient), systemImage: "plus.circle.fill")
-                        .foregroundStyle(AppTheme.accent)
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(L(.ingredients))
+                    ForEach(Array(ingredientRows.indices), id: \.self) { index in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                TextField(L(.title), text: $ingredientRows[index].name)
+                                if ingredientRows.count > 1 {
+                                    Button(role: .destructive) {
+                                        ingredientRows.remove(at: index)
+                                    } label: {
+                                        Image(systemName: "trash")
+                                    }
+                                    .buttonStyle(.borderless)
+                                }
+                            }
+                            HStack {
+                                TextField(L(.qty), text: $ingredientRows[index].amount)
+                                    .keyboardType(.decimalPad)
+                                Picker(L(.unitShort), selection: unitBinding(for: index)) {
+                                    ForEach(unitOptions, id: \.self) { unit in
+                                        Text(unit).tag(unit)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+
+                    Button {
+                        ingredientRows.append(IngredientDraft(name: "", amount: "", unit: baseUnit.shortTitle(language: language)))
+                    } label: {
+                        Label(L(.addIngredient), systemImage: "plus.circle.fill")
+                    }
                 }
+                .appCardStyle()
+
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(L(.preparationSteps))
+                    ForEach(stepLines.indices, id: \.self) { i in
+                        HStack {
+                            TextField("\(L(.step)) \(i + 1)", text: Binding(
+                                get: { stepLines[i] },
+                                set: { stepLines[i] = $0 }
+                            ))
+                            if stepLines.count > 1 {
+                                Button(role: .destructive) {
+                                    stepLines.remove(at: i)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                        }
+                    }
+
+                    Button {
+                        stepLines.append("")
+                    } label: {
+                        Label(L(.addStep), systemImage: "plus.circle")
+                    }
+                }
+                .appCardStyle()
             }
-
-            Section(L(.preparationSteps)) {
-                ForEach(stepLines.indices, id: \.self) { i in
-                    TextField("\(L(.step)) \(i + 1)", text: Binding(
-                        get: { stepLines[i] },
-                        set: { stepLines[i] = $0 }
-                    ))
-                }
-                .onDelete { stepLines.remove(atOffsets: $0) }
-
-                Button {
-                    stepLines.append("")
-                } label: {
-                    Label(L(.addStep), systemImage: "plus.circle")
-                        .foregroundStyle(AppTheme.accent)
-                }
-            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
-        .scrollContentBackground(.hidden)
-        .background(AppTheme.softBackground)
+        .background(AppTheme.softBackground.ignoresSafeArea())
         .navigationTitle(recipe == nil ? L(.newRecipe) : L(.recipeTitle))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -96,6 +126,13 @@ struct RecipeFormView: View {
         .onAppear(perform: loadIfEditing)
     }
 
+    private func sectionTitle(_ value: String) -> some View {
+        Text(value)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.textSecondary)
+            .textCase(.uppercase)
+    }
+
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         Double(baseAmountText.replacingOccurrences(of: ",", with: ".")) != nil
@@ -104,7 +141,7 @@ struct RecipeFormView: View {
     private func loadIfEditing() {
         guard let recipe else {
             if ingredientRows.isEmpty {
-                ingredientRows = [IngredientDraft(name: "", amount: "", unit: "г")]
+                ingredientRows = [IngredientDraft(name: "", amount: "", unit: RecipeBaseUnit.grams.shortTitle(language: language))]
             }
             return
         }
@@ -150,7 +187,9 @@ struct RecipeFormView: View {
             let trimmed = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
             let amt = Double(row.amount.replacingOccurrences(of: ",", with: ".")) ?? 0
-            let unit = row.unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? baseUnit.shortTitle : row.unit
+            let unit = row.unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? baseUnit.shortTitle(language: language)
+                : row.unit
             let ing = RecipeIngredient(name: trimmed, amount: amt, unit: unit, sortIndex: sortI, recipe: target)
             modelContext.insert(ing)
             sortI += 1
@@ -168,4 +207,28 @@ struct RecipeFormView: View {
 
         dismiss()
     }
+
+    private var unitOptions: [String] {
+        RecipeBaseUnit.allCases.map { $0.shortTitle(language: language) }
+    }
+
+    private func unitBinding(for index: Int) -> Binding<String> {
+        Binding(
+            get: {
+                let value = ingredientRows[index].unit
+                return unitOptions.contains(value) ? value : baseUnit.shortTitle(language: language)
+            },
+            set: { ingredientRows[index].unit = $0 }
+        )
+    }
+}
+
+#Preview {
+    NavigationStack {
+        RecipeFormView(recipe: nil)
+    }
+    .modelContainer(
+        for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
+        inMemory: true
+    )
 }

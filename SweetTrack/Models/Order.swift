@@ -27,6 +27,7 @@ enum OrderStatus: String, Codable, CaseIterable, Identifiable {
 final class Order {
     @Attribute(.unique) var id: UUID
     var clientName: String
+    var clientPhone: String
     var productType: String
     var quantityOrWeight: String
     var deadline: Date
@@ -41,6 +42,7 @@ final class Order {
     init(
         id: UUID = UUID(),
         clientName: String,
+        clientPhone: String = "",
         productType: String,
         quantityOrWeight: String,
         deadline: Date,
@@ -53,6 +55,7 @@ final class Order {
     ) {
         self.id = id
         self.clientName = clientName
+        self.clientPhone = clientPhone
         self.productType = productType
         self.quantityOrWeight = quantityOrWeight
         self.deadline = deadline

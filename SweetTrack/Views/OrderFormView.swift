@@ -25,59 +25,70 @@ struct OrderFormView: View {
     }
 
     var body: some View {
-        Form {
-            if let err = viewModel.saveError {
-                Section {
+        ScrollView {
+            VStack(spacing: 12) {
+                if let err = viewModel.saveError {
                     Text(localizedError(err))
-                        .font(.caption)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .appCardStyle()
                 }
-            }
 
-            Section(L(.clientAndOrder)) {
-                TextField(L(.name), text: $viewModel.clientName)
-
-                Picker(L(.product), selection: $viewModel.recipeID) {
-                    Text(L(.manual)).tag(Optional<UUID>.none)
-                    ForEach(recipes) { recipe in
-                        Text(recipe.name).tag(Optional.some(recipe.id))
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(L(.clientAndOrder))
+                    TextField(L(.name), text: $viewModel.clientName)
+                    TextField(L(.phone), text: $viewModel.clientPhone)
+                        .keyboardType(.phonePad)
+                    Picker(L(.product), selection: $viewModel.recipeID) {
+                        ForEach(recipes) { recipe in
+                            Text(recipe.name).tag(Optional.some(recipe.id))
+                        }
                     }
-                }
-
-                if viewModel.recipeID != nil {
-                    HStack {
-                        TextField(recipeUnitTitle + " " + L(.orderSuffix), text: $viewModel.recipeAmountText)
-                            .keyboardType(.decimalPad)
-                        Text(recipeUnitSuffix)
-                            .foregroundStyle(.secondary)
+                    if viewModel.recipeID != nil {
+                        HStack {
+                            TextField(recipeUnitTitle + " " + L(.orderSuffix), text: $viewModel.recipeAmountText)
+                                .keyboardType(.decimalPad)
+                            Text(recipeUnitSuffix)
+                                .foregroundStyle(.secondary)
+                        }
+                    } else if order != nil {
+                        TextField(L(.productTypeHint), text: $viewModel.productType)
+                        TextField(L(.weightOrQuantity), text: $viewModel.quantityOrWeight)
+                    } else {
+                        Text(L(.chooseRecipeFirst))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
                     }
-                } else {
-                    TextField(L(.productTypeHint), text: $viewModel.productType)
-                    TextField(L(.weightOrQuantity), text: $viewModel.quantityOrWeight)
+                    DatePicker(L(.deliveryDate), selection: $viewModel.deadline, displayedComponents: [.date, .hourAndMinute])
                 }
+                .appCardStyle()
 
-                DatePicker(L(.deliveryDate), selection: $viewModel.deadline, displayedComponents: [.date, .hourAndMinute])
-            }
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(L(.finance))
+                    TextField(L(.price), text: $viewModel.priceText)
+                        .keyboardType(.decimalPad)
+                    TextField(L(.cost), text: $viewModel.costText)
+                        .keyboardType(.decimalPad)
+                }
+                .appCardStyle()
 
-            Section(L(.finance)) {
-                TextField(L(.price), text: $viewModel.priceText)
-                    .keyboardType(.decimalPad)
-                TextField(L(.cost), text: $viewModel.costText)
-                    .keyboardType(.decimalPad)
-            }
-
-            Section(L(.statusAndNotes)) {
-                Picker(L(.status), selection: $viewModel.status) {
-                    ForEach(OrderStatus.allCases) { status in
-                        Text(status.title(language: language)).tag(status)
+                VStack(alignment: .leading, spacing: 12) {
+                    sectionTitle(L(.statusAndNotes))
+                    Picker(L(.status), selection: $viewModel.status) {
+                        ForEach(OrderStatus.allCases) { status in
+                            Text(status.title(language: language)).tag(status)
+                        }
                     }
+                    TextField(L(.comment), text: $viewModel.notes, axis: .vertical)
+                        .lineLimit(3...6)
                 }
-                TextField(L(.comment), text: $viewModel.notes, axis: .vertical)
-                    .lineLimit(3...6)
+                .appCardStyle()
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
-        .scrollContentBackground(.hidden)
-        .background(AppTheme.softBackground)
+        .background(AppTheme.softBackground.ignoresSafeArea())
         .navigationTitle(order == nil ? L(.newOrder) : L(.edit))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -87,7 +98,7 @@ struct OrderFormView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(L(.save)) {
-                    if viewModel.save(order: order, recipes: recipes, modelContext: modelContext) {
+                    if viewModel.save(order: order, recipes: recipes, modelContext: modelContext, language: language) {
                         dismiss()
                     }
                 }
@@ -96,7 +107,28 @@ struct OrderFormView: View {
         }
         .onAppear {
             viewModel.load(from: order)
+            if order == nil, viewModel.recipeID == nil, let firstRecipe = recipes.first {
+                viewModel.recipeID = firstRecipe.id
+                if viewModel.recipeAmountText.isEmpty {
+                    viewModel.recipeAmountText = "1"
+                }
+            }
         }
+        .onChange(of: recipes.count) { _, _ in
+            if order == nil, viewModel.recipeID == nil, let firstRecipe = recipes.first {
+                viewModel.recipeID = firstRecipe.id
+                if viewModel.recipeAmountText.isEmpty {
+                    viewModel.recipeAmountText = "1"
+                }
+            }
+        }
+    }
+
+    private func sectionTitle(_ value: String) -> some View {
+        Text(value)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.textSecondary)
+            .textCase(.uppercase)
     }
 
     private var selectedRecipe: Recipe? {
@@ -104,7 +136,7 @@ struct OrderFormView: View {
     }
 
     private var recipeUnitSuffix: String {
-        selectedRecipe?.baseUnitEnum.shortTitle ?? ""
+        selectedRecipe.map { $0.baseUnitEnum.shortTitle(language: language) } ?? ""
     }
 
     private var recipeUnitTitle: String {
@@ -116,8 +148,20 @@ struct OrderFormView: View {
         switch value {
         case "invalid_price":
             return L(.invalidPrice)
+        case "recipe_required":
+            return L(.chooseRecipeFirst)
         default:
             return value
         }
     }
+}
+
+#Preview {
+    NavigationStack {
+        OrderFormView(order: nil)
+    }
+    .modelContainer(
+        for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
+        inMemory: true
+    )
 }

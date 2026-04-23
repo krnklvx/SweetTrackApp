@@ -9,6 +9,8 @@ struct OrderListView: View {
     @State private var searchText = ""
     @State private var isCreateSheetPresented = false
     @State private var deadlineSort: DeadlineSort = .nearestFirst
+    @State private var orderGroupFilter: OrderGroupFilter = .all
+    @State private var selectedOrder: Order?
 
     private var language: AppLanguage {
         profiles.first?.language ?? .ru
@@ -18,7 +20,7 @@ struct OrderListView: View {
         AppText.text(key, language: language)
     }
 
-    private var filteredOrders: [Order] {
+    private var searchedOrders: [Order] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !q.isEmpty else { return orders }
         return orders.filter {
@@ -26,88 +28,118 @@ struct OrderListView: View {
         }
     }
 
+    private var filteredOrders: [Order] {
+        searchedOrders.filter { orderGroupFilter.matches($0.status) }
+    }
+
     var body: some View {
         NavigationStack {
             Group {
-                if filteredOrders.isEmpty {
-                    if orders.isEmpty {
-                        ContentUnavailableView(
-                            L(.noOrdersYet),
-                            systemImage: "birthday.cake",
-                            description: Text(L(.tapPlusCreateFirstOrder))
-                        )
-                    } else {
-                        ContentUnavailableView(
-                            L(.nothingFound),
-                            systemImage: "magnifyingglass",
-                            description: Text(L(.tryDifferentSearch))
-                        )
-                    }
+                if orders.isEmpty {
+                    ContentUnavailableView(
+                        L(.noOrdersYet),
+                        systemImage: "birthday.cake",
+                        description: Text(L(.tapPlusCreateFirstOrder))
+                    )
                 } else {
-                    let visibleOrders = sortedOrders(filteredOrders)
                     List {
                         Section {
                             DashboardCardView(orders: filteredOrders)
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 2, trailing: 16))
                                 .listRowBackground(Color.clear)
+
+                            Picker("Order group", selection: $orderGroupFilter) {
+                                ForEach(OrderGroupFilter.allCases) { filter in
+                                    Text(filter.title(language: language)).tag(filter)
+                                }
+                            }
+                            .pickerStyle(.segmented)
+                            .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 6, trailing: 16))
+                            .listRowBackground(Color.clear)
                         }
 
                         Section(L(.orders)) {
-                            ForEach(visibleOrders) { order in
-                                NavigationLink {
-                                    OrderDetailView(order: order)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 8) {
-                                        HStack {
-                                            Text(order.clientName)
-                                                .font(.headline)
-                                            Spacer()
-                                            Text(order.status.title(language: language))
+                            if filteredOrders.isEmpty {
+                                ContentUnavailableView(
+                                    L(.nothingFound),
+                                    systemImage: "magnifyingglass",
+                                    description: Text(L(.tryDifferentSearch))
+                                )
+                                .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 18, trailing: 16))
+                                .listRowBackground(Color.clear)
+                            } else {
+                                let visibleOrders = sortedOrders(filteredOrders)
+                                ForEach(visibleOrders) { order in
+                                    Button {
+                                        selectedOrder = order
+                                    } label: {
+                                        HStack(spacing: 10) {
+                                            VStack(alignment: .leading, spacing: 10) {
+                                                HStack {
+                                                    Text(order.clientName)
+                                                        .font(.headline)
+                                                        .foregroundStyle(AppTheme.textPrimary)
+                                                    Spacer()
+                                                    Text(order.status.title(language: language))
+                                                        .font(.caption.weight(.semibold))
+                                                        .foregroundStyle(.white)
+                                                        .padding(.horizontal, 12)
+                                                        .padding(.vertical, 4)
+                                                        .background(statusColor(order.status))
+                                                        .clipShape(Capsule())
+                                                }
+
+                                                Text(order.productType)
+                                                    .font(.subheadline)
+                                                    .foregroundStyle(AppTheme.textSecondary)
+
+                                                HStack {
+                                                    Label {
+                                                        Text(order.deadline, format: .dateTime.day().month().year())
+                                                    } icon: {
+                                                        Image(systemName: "calendar")
+                                                    }
+
+                                                    Spacer()
+
+                                                    Text("\(L(.profit)): \(AppTheme.rubles(order.profit))")
+                                                        .font(.caption.weight(.semibold))
+                                                        .foregroundStyle(order.profit >= 0 ? .green : .red)
+                                                }
                                                 .font(.caption)
-                                                .foregroundStyle(.white)
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 4)
-                                                .background(AppTheme.accent)
-                                                .clipShape(Capsule())
-                                        }
-
-                                        Text(order.productType)
-                                            .font(.subheadline)
-                                            .foregroundStyle(.secondary)
-
-                                        HStack {
-                                            Label {
-                                                Text(order.deadline, format: .dateTime.day().month().year())
-                                            } icon: {
-                                                Image(systemName: "calendar")
+                                                .foregroundStyle(.secondary)
                                             }
 
-                                            Spacer()
-
-                                            Text("\(L(.profit)): \(AppTheme.rubles(order.profit))")
-                                                .font(.caption)
-                                                .foregroundStyle(order.profit >= 0 ? .green : .red)
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(.tertiary)
                                         }
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .appCardStyle()
                                     }
-                                    .padding(.vertical, 6)
+                                    .buttonStyle(.plain)
+                                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                                    .listRowBackground(Color.clear)
                                 }
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-                                .listRowBackground(Color.clear)
-                            }
-                            .onDelete { offsets in
-                                deleteOrders(at: offsets, from: visibleOrders)
+                                .onDelete { offsets in
+                                    deleteOrders(at: offsets, rows: visibleOrders)
+                                }
                             }
                         }
                     }
                     .scrollContentBackground(.hidden)
-                    .background(AppTheme.softBackground)
+                    .listStyle(.plain)
+                    .listSectionSpacing(0)
                 }
             }
-            .navigationTitle("SweetTrack")
+            .navigationTitle(L(.orders))
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: L(.searchByClientOrProduct))
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AppScreenTitle(text: L(.orders))
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Picker(L(.sort), selection: $deadlineSort) {
@@ -132,13 +164,29 @@ struct OrderListView: View {
                     OrderFormView(order: nil)
                 }
             }
-            .background(AppTheme.softBackground)
+            .navigationDestination(item: $selectedOrder) { order in
+                OrderDetailView(order: order)
+            }
+            .background(AppTheme.softBackground.ignoresSafeArea())
         }
     }
 
-    private func deleteOrders(at offsets: IndexSet, from filteredOrders: [Order]) {
+    private func statusColor(_ status: OrderStatus) -> Color {
+        switch status {
+        case .new:
+            return AppTheme.accentSecondary
+        case .inProgress:
+            return .orange
+        case .ready:
+            return .mint
+        case .delivered:
+            return .green
+        }
+    }
+
+    private func deleteOrders(at offsets: IndexSet, rows: [Order]) {
         for index in offsets {
-            modelContext.delete(filteredOrders[index])
+            modelContext.delete(rows[index])
         }
     }
 
@@ -155,6 +203,36 @@ struct OrderListView: View {
 private enum DeadlineSort {
     case nearestFirst
     case latestFirst
+}
+
+private enum OrderGroupFilter: String, CaseIterable, Identifiable {
+    case all
+    case active
+    case completed
+
+    var id: String { rawValue }
+
+    func title(language: AppLanguage) -> String {
+        switch (self, language) {
+        case (.all, .ru): return "Все"
+        case (.all, .en): return "All"
+        case (.active, .ru): return "Активные"
+        case (.active, .en): return "Active"
+        case (.completed, .ru): return "Завершенные"
+        case (.completed, .en): return "Completed"
+        }
+    }
+
+    func matches(_ status: OrderStatus) -> Bool {
+        switch self {
+        case .all:
+            return true
+        case .active:
+            return status != .delivered
+        case .completed:
+            return status == .delivered
+        }
+    }
 }
 
 private struct DashboardCardView: View {
@@ -182,33 +260,50 @@ private struct DashboardCardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                stat(L(.orders), "\(orders.count)")
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L(.orders))
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.8))
+                    Text("\(orders.count)")
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.white)
+                }
                 Spacer()
+                Image(systemName: "chart.bar.xaxis")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+            }
+
+            HStack(spacing: 10) {
                 stat(L(.revenue), AppTheme.rubles(totalRevenue))
-                Spacer()
-                stat(L(.profit), AppTheme.rubles(totalProfit))
+                stat(L(.profit), AppTheme.rubles(totalProfit), valueColor: totalProfit >= 0 ? .green : .red)
             }
         }
-        .padding()
-        .background(
-            LinearGradient(
-                colors: [AppTheme.accent.opacity(0.22), AppTheme.accent.opacity(0.08)],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 16)
-        )
+        .appHeroStyle()
     }
 
-    private func stat(_ title: String, _ value: String) -> some View {
+    private func stat(_ title: String, _ value: String, valueColor: Color = .white) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(value)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.9))
+            Text(value)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(valueColor)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
+}
+
+#Preview {
+    OrderListView()
+        .modelContainer(
+            for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
+            inMemory: true
+        )
 }

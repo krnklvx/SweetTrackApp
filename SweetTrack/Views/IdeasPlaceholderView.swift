@@ -16,12 +16,26 @@ struct IdeasPlaceholderView: View {
         NavigationStack {
             ContentUnavailableView(
                 L(.ideas),
-                systemImage: "lightbulb.2",
-                description: Text(L(.ideasFeedSoon))
+                systemImage: "lightbulb.slash",
+                description: Text(L(.ideasCouldNotLoad))
             )
             .navigationTitle(L(.ideas))
+            .navigationBarTitleDisplayMode(.inline)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(AppTheme.softBackground)
+            .background(AppTheme.softBackground.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AppScreenTitle(text: L(.ideas))
+                }
+            }
         }
     }
+}
+
+#Preview {
+    IdeasPlaceholderView()
+        .modelContainer(
+            for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
+            inMemory: true
+        )
 }

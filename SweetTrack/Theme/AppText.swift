@@ -1,5 +1,3 @@
-import Foundation
-
 enum AppTextKey {
     case ordersTab
     case myRecipesTab
@@ -19,12 +17,12 @@ enum AppTextKey {
     case latestFirst
     case newOrder
     case client
+    case phone
     case name
     case product
     case weightQty
     case recipe
     case fromMyRecipes
-    case deadlineAndStatus
     case deliveryDate
     case status
     case finance
@@ -39,7 +37,6 @@ enum AppTextKey {
     case cancel
     case cannotUndo
     case clientAndOrder
-    case manual
     case orderSuffix
     case productTypeHint
     case weightOrQuantity
@@ -68,18 +65,12 @@ enum AppTextKey {
     case newRecipe
     case recipeTitle
     case close
-    case profileIsEmpty
-    case tapSignInToFillProfile
-    case signIn
     case profile
-    case stats
     case completedOrders
     case totalProfit
-    case settings
     case language
     case city
     case experience
-    case signOut
     case photo
     case choosePhoto
     case personalInfo
@@ -89,10 +80,28 @@ enum AppTextKey {
     case noName
     case cityNotSet
     case ideas
-    case ideasFeedSoon
+    case ideasCouldNotLoad
+    case unitShort
+    case chooseRecipeFirst
 }
 
 enum AppText {
+    static func experienceYears(_ years: Int, language: AppLanguage) -> String {
+        switch language {
+        case .en:
+            return years == 1 ? "1 year" : "\(years) years"
+        case .ru:
+            switch years % 10 {
+            case 1 where years % 100 != 11:
+                return "\(years) год"
+            case 2...4 where !(12...14).contains(years % 100):
+                return "\(years) года"
+            default:
+                return "\(years) лет"
+            }
+        }
+    }
+
     static func text(_ key: AppTextKey, language: AppLanguage) -> String {
         let map = language == .ru ? ru : en
         return map[key] ?? "<?>"
@@ -117,12 +126,12 @@ enum AppText {
         .latestFirst: "Сначала поздние",
         .newOrder: "Новый заказ",
         .client: "Клиент",
+        .phone: "Телефон",
         .name: "Имя",
         .product: "Изделие",
         .weightQty: "Вес/кол-во",
         .recipe: "Рецепт",
         .fromMyRecipes: "Из моих рецептов",
-        .deadlineAndStatus: "Сроки и статус",
         .deliveryDate: "Дата выдачи",
         .status: "Статус",
         .finance: "Финансы",
@@ -137,7 +146,6 @@ enum AppText {
         .cancel: "Отмена",
         .cannotUndo: "Это действие нельзя отменить.",
         .clientAndOrder: "Клиент и заказ",
-        .manual: "Вручную",
         .orderSuffix: "заказа",
         .productTypeHint: "Тип изделия (торт, капкейки...)",
         .weightOrQuantity: "Вес или количество",
@@ -166,18 +174,12 @@ enum AppText {
         .newRecipe: "Новый рецепт",
         .recipeTitle: "Рецепт",
         .close: "Закрыть",
-        .profileIsEmpty: "Профиль не заполнен",
-        .tapSignInToFillProfile: "Нажми «Войти», чтобы заполнить данные профиля.",
-        .signIn: "Войти",
         .profile: "Профиль",
-        .stats: "Статистика",
         .completedOrders: "Завершено заказов",
         .totalProfit: "Общая прибыль",
-        .settings: "Параметры",
         .language: "Язык",
         .city: "Город",
         .experience: "Стаж",
-        .signOut: "Выйти",
         .photo: "Фото",
         .choosePhoto: "Выбрать фото",
         .personalInfo: "Личные данные",
@@ -187,7 +189,9 @@ enum AppText {
         .noName: "Без имени",
         .cityNotSet: "Город не указан",
         .ideas: "Идеи",
-        .ideasFeedSoon: "Скоро подгрузим идеи с сайта."
+        .ideasCouldNotLoad: "Не получилось загрузить список. Проверь интернет.",
+        .unitShort: "Ед.",
+        .chooseRecipeFirst: "Сначала выбери рецепт из моих рецептов"
     ]
 
     private static let en: [AppTextKey: String] = [
@@ -209,12 +213,12 @@ enum AppText {
         .latestFirst: "Latest first",
         .newOrder: "New order",
         .client: "Client",
+        .phone: "Phone",
         .name: "Name",
         .product: "Product",
         .weightQty: "Weight/qty",
         .recipe: "Recipe",
         .fromMyRecipes: "From my recipes",
-        .deadlineAndStatus: "Deadline and status",
         .deliveryDate: "Delivery date",
         .status: "Status",
         .finance: "Finance",
@@ -229,7 +233,6 @@ enum AppText {
         .cancel: "Cancel",
         .cannotUndo: "This action can't be undone.",
         .clientAndOrder: "Client and order",
-        .manual: "Manual",
         .orderSuffix: "order",
         .productTypeHint: "Product type (cake, cupcakes...)",
         .weightOrQuantity: "Weight or quantity",
@@ -258,18 +261,12 @@ enum AppText {
         .newRecipe: "New recipe",
         .recipeTitle: "Recipe",
         .close: "Close",
-        .profileIsEmpty: "Profile is empty",
-        .tapSignInToFillProfile: "Tap Sign in to fill your profile data.",
-        .signIn: "Sign in",
         .profile: "Profile",
-        .stats: "Stats",
         .completedOrders: "Completed orders",
         .totalProfit: "Total profit",
-        .settings: "Settings",
         .language: "Language",
         .city: "City",
         .experience: "Experience",
-        .signOut: "Sign out",
         .photo: "Photo",
         .choosePhoto: "Choose photo",
         .personalInfo: "Personal info",
@@ -279,6 +276,8 @@ enum AppText {
         .noName: "No name",
         .cityNotSet: "City is not set",
         .ideas: "Ideas",
-        .ideasFeedSoon: "Ideas feed will be added soon."
+        .ideasCouldNotLoad: "Could not load the list. Check your connection.",
+        .unitShort: "Unit",
+        .chooseRecipeFirst: "Choose a recipe from My recipes first"
     ]
 }

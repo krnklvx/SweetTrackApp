@@ -39,6 +39,21 @@ struct RecipeListView: View {
                     )
                 } else {
                     List {
+                        Section {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(L(.myRecipes))
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.white.opacity(0.85))
+                                Text("\(filtered.count)")
+                                    .font(.title2.weight(.bold))
+                                    .foregroundStyle(.white)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .appHeroStyle()
+                        }
+                        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                        .listRowBackground(Color.clear)
+
                         ForEach(filtered) { recipe in
                             Button {
                                 recipeToEdit = recipe
@@ -46,39 +61,47 @@ struct RecipeListView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: "birthday.cake.fill")
+                                        .font(.title3)
                                         .foregroundStyle(AppTheme.accent)
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(recipe.name)
                                             .font(.headline)
-                                            .foregroundStyle(.primary)
+                                            .foregroundStyle(AppTheme.textPrimary)
                                         Text("\(L(.base)): \(formatBase(recipe))")
                                             .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(AppTheme.textSecondary)
                                     }
                                     Spacer()
                                     Image(systemName: "chevron.right")
                                         .font(.caption)
                                         .foregroundStyle(.tertiary)
                                 }
-                                .padding(.vertical, 4)
+                                .appCardStyle()
                             }
+                            .buttonStyle(.plain)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                            .listRowBackground(Color.clear)
                         }
                         .onDelete(perform: deleteRecipes)
                     }
                     .scrollContentBackground(.hidden)
-                    .background(AppTheme.softBackground)
+                    .listStyle(.plain)
                 }
             }
             .navigationTitle(L(.myRecipes))
+            .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: L(.searchByProduct))
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    AppScreenTitle(text: L(.myRecipes))
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         recipeToEdit = nil
                         isEditorPresented = true
                     } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(AppTheme.accent)
+                        Label(L(.newRecipe), systemImage: "plus")
                     }
                 }
             }
@@ -87,7 +110,7 @@ struct RecipeListView: View {
                     RecipeFormView(recipe: recipeToEdit)
                 }
             }
-            .background(AppTheme.softBackground)
+            .background(AppTheme.softBackground.ignoresSafeArea())
         }
     }
 
@@ -95,7 +118,7 @@ struct RecipeListView: View {
         let u = recipe.baseUnitEnum
         let n = recipe.baseAmount
         let s = n == floor(n) ? String(format: "%.0f", n) : String(format: "%.1f", n)
-        return "\(s) \(u.shortTitle)"
+        return "\(s) \(u.shortTitle(language: language))"
     }
 
     private func deleteRecipes(at offsets: IndexSet) {
@@ -103,4 +126,12 @@ struct RecipeListView: View {
             modelContext.delete(filtered[index])
         }
     }
+}
+
+#Preview {
+    RecipeListView()
+        .modelContainer(
+            for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
+            inMemory: true
+        )
 }

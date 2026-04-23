@@ -7,10 +7,12 @@ enum AppLanguage: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .ru: return "Русский"
-        case .en: return "English"
+    func displayName(in uiLanguage: AppLanguage) -> String {
+        switch (self, uiLanguage) {
+        case (.ru, .ru): return "Русский"
+        case (.ru, .en): return "Russian"
+        case (.en, .ru): return "Английский"
+        case (.en, .en): return "English"
         }
     }
 }
@@ -24,7 +26,6 @@ final class UserProfile {
     var experienceYears: Int
     var languageRaw: String
     var photoData: Data?
-    var isLoggedIn: Bool
 
     init(
         id: UUID = UUID(),
@@ -33,8 +34,7 @@ final class UserProfile {
         city: String = "",
         experienceYears: Int = 0,
         language: AppLanguage = .ru,
-        photoData: Data? = nil,
-        isLoggedIn: Bool = false
+        photoData: Data? = nil
     ) {
         self.id = id
         self.firstName = firstName
@@ -43,7 +43,6 @@ final class UserProfile {
         self.experienceYears = experienceYears
         self.languageRaw = language.rawValue
         self.photoData = photoData
-        self.isLoggedIn = isLoggedIn
     }
 
     var language: AppLanguage {

@@ -12,28 +12,46 @@ struct ContentView: View {
         AppText.text(key, language: language)
     }
 
-    var body: some View {
-        TabView {
-            OrderListView()
-                .tabItem {
-                    Label(L(.ordersTab), systemImage: "list.bullet.rectangle")
-                }
-
-            RecipeListView()
-                .tabItem {
-                    Label(L(.myRecipesTab), systemImage: "heart.fill")
-                }
-
-            ProfilePlaceholderView()
-                .tabItem {
-                    Label(L(.profileTab), systemImage: "person.crop.circle")
-                }
-
-            IdeasPlaceholderView()
-                .tabItem {
-                    Label(L(.ideasTab), systemImage: "lightbulb.fill")
-                }
-        }
-        .tint(AppTheme.accent)
+    private var locale: Locale {
+        Locale(identifier: language == .ru ? "ru_RU" : "en_US")
     }
+
+    var body: some View {
+        ZStack {
+            AppTheme.appGradient
+                .ignoresSafeArea()
+
+            TabView {
+                OrderListView()
+                    .tabItem {
+                        Label(L(.ordersTab), systemImage: "list.bullet.rectangle")
+                    }
+
+                RecipeListView()
+                    .tabItem {
+                        Label(L(.myRecipesTab), systemImage: "heart.fill")
+                    }
+
+                ProfilePlaceholderView()
+                    .tabItem {
+                        Label(L(.profileTab), systemImage: "person.crop.circle")
+                    }
+
+                IdeasPlaceholderView()
+                    .tabItem {
+                        Label(L(.ideasTab), systemImage: "lightbulb.fill")
+                    }
+            }
+        }
+        .tint(AppTheme.accentSecondary)
+        .environment(\.locale, locale)
+    }
+}
+
+#Preview {
+    ContentView()
+        .modelContainer(
+            for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
+            inMemory: true
+        )
 }
