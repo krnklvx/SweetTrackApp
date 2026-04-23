@@ -75,3 +75,32 @@ struct AppScreenTitle: View {
             .foregroundStyle(AppTheme.textPrimary)
     }
 }
+
+struct AppSectionTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.textSecondary)
+            .textCase(.uppercase)
+    }
+}
+
+struct AppDetailRow: View {
+    let title: String
+    let value: String
+    var valueColor: Color = AppTheme.textPrimary
+
+    var body: some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(AppTheme.textSecondary)
+            Spacer()
+            Text(value)
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(valueColor)
+                .fontWeight(.semibold)
+        }
+    }
+}

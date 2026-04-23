@@ -45,7 +45,7 @@ struct OrderDetailView: View {
                 .appHeroStyle()
 
                 VStack(spacing: 10) {
-                    detailRow(L(.deliveryDate), value: order.deadline.formatted(.dateTime.day().month().year().hour().minute()))
+                    AppDetailRow(title: L(.deliveryDate), value: order.deadline.formatted(.dateTime.day().month().year().hour().minute()))
                     HStack {
                         Text(L(.status))
                             .foregroundStyle(AppTheme.textSecondary)
@@ -59,31 +59,29 @@ struct OrderDetailView: View {
                         .pickerStyle(.menu)
                     }
                     if let rec = order.recipe {
-                        detailRow(L(.recipe), value: "\(L(.fromMyRecipes)): \(rec.name)")
+                        AppDetailRow(title: L(.recipe), value: "\(L(.fromMyRecipes)): \(rec.name)")
                     }
                 }
                 .appCardStyle()
 
                 VStack(spacing: 10) {
-                    detailRow(L(.price), value: AppTheme.rubles(order.price))
-                    detailRow(L(.cost), value: AppTheme.rubles(order.cost))
-                    detailRow(L(.profit), value: AppTheme.rubles(order.profit), valueColor: order.profit >= 0 ? .green : .red)
+                    AppDetailRow(title: L(.price), value: AppTheme.rubles(order.price))
+                    AppDetailRow(title: L(.cost), value: AppTheme.rubles(order.cost))
+                    AppDetailRow(title: L(.profit), value: AppTheme.rubles(order.profit), valueColor: order.profit >= 0 ? .green : .red)
                 }
                 .appCardStyle()
 
                 if let recipe = order.recipe, !scaledIngredients(for: recipe).isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(L(.ingredients))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
+                        AppSectionTitle(text: L(.ingredients))
                         if let amount = orderAmountValue {
-                            detailRow(
-                                L(.weightQty),
+                            AppDetailRow(
+                                title: L(.weightQty),
                                 value: "\(formatNumber(amount)) / \(formatNumber(recipe.baseAmount)) \(recipe.baseUnitEnum.shortTitle(language: language))"
                             )
                         }
                         ForEach(scaledIngredients(for: recipe), id: \.name) { item in
-                            detailRow(item.name, value: "\(formatNumber(item.amount)) \(item.unit)")
+                            AppDetailRow(title: item.name, value: "\(formatNumber(item.amount)) \(item.unit)")
                         }
                     }
                     .appCardStyle()
@@ -91,9 +89,7 @@ struct OrderDetailView: View {
 
                 if hasNotes {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L(.comment))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
+                        AppSectionTitle(text: L(.comment))
                         Text(order.notes)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -162,18 +158,6 @@ struct OrderDetailView: View {
         } catch {
             order.status = previousStatus
             selectedStatus = previousStatus
-        }
-    }
-
-    private func detailRow(_ title: String, value: String, valueColor: Color = AppTheme.textPrimary) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(AppTheme.textSecondary)
-            Spacer()
-            Text(value)
-                .multilineTextAlignment(.trailing)
-                .foregroundStyle(valueColor)
-                .fontWeight(.semibold)
         }
     }
 

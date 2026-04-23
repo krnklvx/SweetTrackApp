@@ -22,7 +22,7 @@ final class ProfileDataProvider {
             for extra in all.dropFirst() {
                 modelContext.delete(extra)
             }
-            _ = persist()
+            persist()
             return first
         }
         return createProfile()
@@ -43,7 +43,7 @@ final class ProfileDataProvider {
         profile.experienceYears = experienceYears
         profile.language = language
         profile.photoData = photoData
-        _ = persist()
+        persist()
     }
 
     private func fetchProfiles() -> [UserProfile]? {
@@ -54,16 +54,11 @@ final class ProfileDataProvider {
     private func createProfile() -> UserProfile {
         let profile = UserProfile()
         modelContext.insert(profile)
-        _ = persist()
+        persist()
         return profile
     }
 
-    private func persist() -> Bool {
-        do {
-            try modelContext.save()
-            return true
-        } catch {
-            return false
-        }
+    private func persist() {
+        try? modelContext.save()
     }
 }

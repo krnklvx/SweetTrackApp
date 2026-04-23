@@ -19,9 +19,9 @@ struct RecipeListView: View {
     }
 
     private var filtered: [Recipe] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if q.isEmpty { return recipes }
-        return recipes.filter { $0.name.lowercased().contains(q) }
+        return recipes.filter { $0.name.localizedCaseInsensitiveContains(q) }
     }
 
     var body: some View {
@@ -61,7 +61,7 @@ struct RecipeListView: View {
                             } label: {
                                 HStack(spacing: 12) {
                                     Image(systemName: "birthday.cake.fill")
-                                        .font(.title3)
+                                        .font(.system(size: 18, weight: .semibold))
                                         .foregroundStyle(AppTheme.accent)
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(recipe.name)

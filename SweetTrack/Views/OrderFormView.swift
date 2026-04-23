@@ -36,7 +36,7 @@ struct OrderFormView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(L(.clientAndOrder))
+                    AppSectionTitle(text: L(.clientAndOrder))
                     TextField(L(.name), text: $viewModel.clientName)
                     TextField(L(.phone), text: $viewModel.clientPhone)
                         .keyboardType(.phonePad)
@@ -65,7 +65,7 @@ struct OrderFormView: View {
                 .appCardStyle()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(L(.finance))
+                    AppSectionTitle(text: L(.finance))
                     TextField(L(.price), text: $viewModel.priceText)
                         .keyboardType(.decimalPad)
                     TextField(L(.cost), text: $viewModel.costText)
@@ -74,7 +74,7 @@ struct OrderFormView: View {
                 .appCardStyle()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(L(.statusAndNotes))
+                    AppSectionTitle(text: L(.statusAndNotes))
                     Picker(L(.status), selection: $viewModel.status) {
                         ForEach(OrderStatus.allCases) { status in
                             Text(status.title(language: language)).tag(status)
@@ -107,28 +107,11 @@ struct OrderFormView: View {
         }
         .onAppear {
             viewModel.load(from: order)
-            if order == nil, viewModel.recipeID == nil, let firstRecipe = recipes.first {
-                viewModel.recipeID = firstRecipe.id
-                if viewModel.recipeAmountText.isEmpty {
-                    viewModel.recipeAmountText = "1"
-                }
-            }
+            ensureDefaultRecipeSelection()
         }
         .onChange(of: recipes.count) { _, _ in
-            if order == nil, viewModel.recipeID == nil, let firstRecipe = recipes.first {
-                viewModel.recipeID = firstRecipe.id
-                if viewModel.recipeAmountText.isEmpty {
-                    viewModel.recipeAmountText = "1"
-                }
-            }
+            ensureDefaultRecipeSelection()
         }
-    }
-
-    private func sectionTitle(_ value: String) -> some View {
-        Text(value)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(AppTheme.textSecondary)
-            .textCase(.uppercase)
     }
 
     private var selectedRecipe: Recipe? {
@@ -152,6 +135,14 @@ struct OrderFormView: View {
             return L(.chooseRecipeFirst)
         default:
             return value
+        }
+    }
+
+    private func ensureDefaultRecipeSelection() {
+        guard order == nil, viewModel.recipeID == nil, let firstRecipe = recipes.first else { return }
+        viewModel.recipeID = firstRecipe.id
+        if viewModel.recipeAmountText.isEmpty {
+            viewModel.recipeAmountText = "1"
         }
     }
 }

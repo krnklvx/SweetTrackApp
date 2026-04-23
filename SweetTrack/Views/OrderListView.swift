@@ -21,10 +21,11 @@ struct OrderListView: View {
     }
 
     private var searchedOrders: [Order] {
-        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return orders }
         return orders.filter {
-            $0.clientName.lowercased().contains(q) || $0.productType.lowercased().contains(q)
+            $0.clientName.localizedCaseInsensitiveContains(q)
+            || $0.productType.localizedCaseInsensitiveContains(q)
         }
     }
 
@@ -260,7 +261,7 @@ private struct DashboardCardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L(.orders))
@@ -276,7 +277,7 @@ private struct DashboardCardView: View {
                     .foregroundStyle(.white.opacity(0.92))
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 stat(L(.revenue), AppTheme.rubles(totalRevenue))
                 stat(L(.profit), AppTheme.rubles(totalProfit), valueColor: totalProfit >= 0 ? .green : .red)
             }
@@ -294,7 +295,7 @@ private struct DashboardCardView: View {
                 .foregroundStyle(valueColor)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 10)
+        .padding(.vertical, 12)
         .padding(.horizontal, 12)
         .background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }

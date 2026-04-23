@@ -25,10 +25,7 @@ struct ProfilePlaceholderView: View {
     }
 
     private var language: AppLanguage {
-        if isEditing {
-            return draftLanguage
-        }
-        return profile?.language ?? .ru
+        isEditing ? draftLanguage : (profile?.language ?? .ru)
     }
 
     private func L(_ key: AppTextKey) -> String {
@@ -47,7 +44,7 @@ struct ProfilePlaceholderView: View {
         NavigationStack {
             Group {
                 if let profile {
-                    profileContent(profile) //заполненный профиль
+                    profileContent(profile)
                 } else {
                     ProgressView()
                 }
@@ -55,12 +52,11 @@ struct ProfilePlaceholderView: View {
             .navigationTitle(L(.profile))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                ensureProfileExists() //создать профиль если нет
+                _ = provider.ensureProfile()
             }
-            .sheet(isPresented: $isEditing) { //окно редактирования
+            .sheet(isPresented: $isEditing) {
                 editorSheet
             }
-            //загрузка выбранного фото
             .onChange(of: selectedPhoto) { _, newValue in
                 guard let item = newValue else { return }
                 Task {
@@ -77,7 +73,7 @@ struct ProfilePlaceholderView: View {
     private func profileContent(_ profile: UserProfile) -> some View {
         ScrollView {
             VStack(spacing: 12) {
-                HStack(spacing: 14) {
+                HStack(spacing: 12) {
                     profileImage(profile.photoData)
                         .frame(width: 68, height: 68)
                     VStack(alignment: .leading, spacing: 4) {
@@ -93,16 +89,16 @@ struct ProfilePlaceholderView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .appHeroStyle()
 
-                HStack(spacing: 10) {
+                HStack(spacing: 12) {
                     statCard(L(.totalOrders), "\(orders.count)")
                     statCard(L(.completedOrders), "\(finishedOrdersCount)")
                     statCard(L(.totalProfit), AppTheme.rubles(totalProfit), valueColor: totalProfit >= 0 ? .green : .red)
                 }
 
                 VStack(spacing: 10) {
-                    detailRow(L(.language), value: profile.language.displayName(in: language))
-                    detailRow(L(.city), value: safeText(profile.city, fallback: "—"))
-                    detailRow(L(.experience), value: AppText.experienceYears(profile.experienceYears, language: language))
+                    AppDetailRow(title: L(.language), value: profile.language.displayName(in: language))
+                    AppDetailRow(title: L(.city), value: safeText(profile.city, fallback: "—"))
+                    AppDetailRow(title: L(.experience), value: AppText.experienceYears(profile.experienceYears, language: language))
                 }
                 .appCardStyle()
             }
@@ -128,7 +124,7 @@ struct ProfilePlaceholderView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     VStack(spacing: 10) {
-                        sectionTitle(L(.photo))
+                        AppSectionTitle(text: L(.photo))
                         HStack {
                             Spacer()
                             profileImage(draftPhotoData)
@@ -145,7 +141,7 @@ struct ProfilePlaceholderView: View {
                     .appCardStyle()
 
                     VStack(alignment: .leading, spacing: 12) {
-                        sectionTitle(L(.personalInfo))
+                        AppSectionTitle(text: L(.personalInfo))
                         TextField(L(.firstName), text: $draftFirstName)
                         TextField(L(.lastName), text: $draftLastName)
                         TextField(L(.city), text: $draftCity)
@@ -181,10 +177,6 @@ struct ProfilePlaceholderView: View {
         }
     }
 
-    private func ensureProfileExists() {
-        _ = provider.ensureProfile()
-    }
-
     private func profileImage(_ data: Data?) -> some View {
         Group {
             if let data, let uiImage = UIImage(data: data) {
@@ -204,7 +196,6 @@ struct ProfilePlaceholderView: View {
         .clipShape(Circle())
     }
 
-    //склеиваем имя и фамилию
     private func fullName(_ profile: UserProfile) -> String {
         let combined = "\(profile.firstName) \(profile.lastName)".trimmingCharacters(in: .whitespacesAndNewlines)
         return safeText(combined, fallback: L(.noName))
@@ -242,13 +233,6 @@ struct ProfilePlaceholderView: View {
         isEditing = false
     }
 
-    private func sectionTitle(_ value: String) -> some View {
-        Text(value)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(AppTheme.textSecondary)
-            .textCase(.uppercase)
-    }
-
     private func statCard(_ title: String, _ value: String, valueColor: Color = AppTheme.textPrimary) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
@@ -262,16 +246,6 @@ struct ProfilePlaceholderView: View {
         .appCardStyle()
     }
 
-    private func detailRow(_ title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(AppTheme.textSecondary)
-            Spacer()
-            Text(value)
-                .fontWeight(.semibold)
-                .foregroundStyle(AppTheme.textPrimary)
-        }
-    }
 }
 
 #Preview {

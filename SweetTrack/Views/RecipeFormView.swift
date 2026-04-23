@@ -33,7 +33,7 @@ struct RecipeFormView: View {
         ScrollView {
             VStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(L(.productSection))
+                    AppSectionTitle(text: L(.productSection))
                     TextField(L(.title), text: $name)
                     Picker(L(.recipeUnit), selection: $baseUnit) {
                         ForEach(RecipeBaseUnit.allCases) { u in
@@ -46,7 +46,7 @@ struct RecipeFormView: View {
                 .appCardStyle()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(L(.ingredients))
+                    AppSectionTitle(text: L(.ingredients))
                     ForEach(Array(ingredientRows.indices), id: \.self) { index in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -83,13 +83,10 @@ struct RecipeFormView: View {
                 .appCardStyle()
 
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(L(.preparationSteps))
+                    AppSectionTitle(text: L(.preparationSteps))
                     ForEach(stepLines.indices, id: \.self) { i in
                         HStack {
-                            TextField("\(L(.step)) \(i + 1)", text: Binding(
-                                get: { stepLines[i] },
-                                set: { stepLines[i] = $0 }
-                            ))
+                            TextField("\(L(.step)) \(i + 1)", text: $stepLines[i])
                             if stepLines.count > 1 {
                                 Button(role: .destructive) {
                                     stepLines.remove(at: i)
@@ -126,16 +123,9 @@ struct RecipeFormView: View {
         .onAppear(perform: loadIfEditing)
     }
 
-    private func sectionTitle(_ value: String) -> some View {
-        Text(value)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(AppTheme.textSecondary)
-            .textCase(.uppercase)
-    }
-
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        Double(baseAmountText.replacingOccurrences(of: ",", with: ".")) != nil
+        parsedDouble(baseAmountText) != nil
     }
 
     private func loadIfEditing() {
@@ -160,7 +150,7 @@ struct RecipeFormView: View {
     }
 
     private func save() {
-        let base = Double(baseAmountText.replacingOccurrences(of: ",", with: ".")) ?? 1
+        let base = parsedDouble(baseAmountText) ?? 1
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let target: Recipe
@@ -186,7 +176,7 @@ struct RecipeFormView: View {
         for row in ingredientRows {
             let trimmed = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
-            let amt = Double(row.amount.replacingOccurrences(of: ",", with: ".")) ?? 0
+            let amt = parsedDouble(row.amount) ?? 0
             let unit = row.unit.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? baseUnit.shortTitle(language: language)
                 : row.unit
@@ -220,6 +210,10 @@ struct RecipeFormView: View {
             },
             set: { ingredientRows[index].unit = $0 }
         )
+    }
+
+    private func parsedDouble(_ string: String) -> Double? {
+        Double(string.replacingOccurrences(of: ",", with: "."))
     }
 }
 
