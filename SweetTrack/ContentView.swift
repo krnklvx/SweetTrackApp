@@ -32,12 +32,12 @@ struct ContentView: View {
                         Label(L(.myRecipesTab), systemImage: "heart.fill")
                     }
 
-                ProfilePlaceholderView()
+                ProfileView()
                     .tabItem {
                         Label(L(.profileTab), systemImage: "person.crop.circle")
                     }
 
-                IdeasPlaceholderView()
+                IdeasView()
                     .tabItem {
                         Label(L(.ideasTab), systemImage: "lightbulb.fill")
                     }

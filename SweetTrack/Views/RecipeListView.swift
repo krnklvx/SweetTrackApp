@@ -20,8 +20,7 @@ struct RecipeListView: View {
 
     private var filtered: [Recipe] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if q.isEmpty { return recipes }
-        return recipes.filter { $0.name.localizedCaseInsensitiveContains(q) }
+        return q.isEmpty ? recipes : recipes.filter { $0.name.localizedCaseInsensitiveContains(q) }
     }
 
     var body: some View {

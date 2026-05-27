@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import PhotosUI
 
-struct ProfilePlaceholderView: View {
+struct ProfileView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var orders: [Order]
     @Query private var profiles: [UserProfile]
@@ -249,7 +249,7 @@ struct ProfilePlaceholderView: View {
 }
 
 #Preview {
-    ProfilePlaceholderView()
+    ProfileView()
         .modelContainer(
             for: [Order.self, Recipe.self, RecipeIngredient.self, RecipeStep.self, UserProfile.self],
             inMemory: true

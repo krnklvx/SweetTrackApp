@@ -58,8 +58,8 @@ struct OrderDetailView: View {
                         .labelsHidden()
                         .pickerStyle(.menu)
                     }
-                    if let rec = order.recipe {
-                        AppDetailRow(title: L(.recipe), value: "\(L(.fromMyRecipes)): \(rec.name)")
+                    if let recipe = order.recipe {
+                        AppDetailRow(title: L(.recipe), value: "\(L(.fromMyRecipes)): \(recipe.name)")
                     }
                 }
                 .appCardStyle()
@@ -153,9 +153,7 @@ struct OrderDetailView: View {
     }
 
     private func persistStatusChange(previousStatus: OrderStatus) {
-        do {
-            try modelContext.save()
-        } catch {
+        if (try? modelContext.save()) == nil {
             order.status = previousStatus
             selectedStatus = previousStatus
         }

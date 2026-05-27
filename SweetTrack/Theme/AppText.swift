@@ -81,6 +81,9 @@ enum AppTextKey {
     case cityNotSet
     case ideas
     case ideasCouldNotLoad
+    case retry
+    case loading
+    case noIdeasFound
     case unitShort
     case chooseRecipeFirst
 }
@@ -189,7 +192,10 @@ enum AppText {
         .noName: "Без имени",
         .cityNotSet: "Город не указан",
         .ideas: "Идеи",
-        .ideasCouldNotLoad: "Не получилось загрузить список. Проверь интернет.",
+        .ideasCouldNotLoad: "Не получилось загрузить список.",
+        .retry: "Повторить",
+        .loading: "Загрузка...",
+        .noIdeasFound: "Список идей пока пуст",
         .unitShort: "Ед.",
         .chooseRecipeFirst: "Сначала выбери рецепт из моих рецептов"
     ]
@@ -276,7 +282,10 @@ enum AppText {
         .noName: "No name",
         .cityNotSet: "City is not set",
         .ideas: "Ideas",
-        .ideasCouldNotLoad: "Could not load the list. Check your connection.",
+        .ideasCouldNotLoad: "Could not load the list.",
+        .retry: "Retry",
+        .loading: "Loading...",
+        .noIdeasFound: "Ideas list is empty",
         .unitShort: "Unit",
         .chooseRecipeFirst: "Choose a recipe from My recipes first"
     ]

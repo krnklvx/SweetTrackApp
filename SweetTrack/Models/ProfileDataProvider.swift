@@ -1,11 +1,3 @@
-//
-//  ProfileDataProvider.swift
-//  SweetTrack
-//
-//  Created by krnklvx on 23.04.2026.
-//
-
-
 import Foundation
 import SwiftData
 

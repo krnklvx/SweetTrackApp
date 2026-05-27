@@ -22,10 +22,9 @@ struct OrderListView: View {
 
     private var searchedOrders: [Order] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return orders }
-        return orders.filter {
+        return q.isEmpty ? orders : orders.filter {
             $0.clientName.localizedCaseInsensitiveContains(q)
-            || $0.productType.localizedCaseInsensitiveContains(q)
+                || $0.productType.localizedCaseInsensitiveContains(q)
         }
     }
 
@@ -44,93 +43,93 @@ struct OrderListView: View {
                     )
                 } else {
                     List {
-                        Section {
-                            DashboardCardView(orders: filteredOrders)
-                                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 2, trailing: 16))
-                                .listRowBackground(Color.clear)
-
-                            Picker("Order group", selection: $orderGroupFilter) {
-                                ForEach(OrderGroupFilter.allCases) { filter in
-                                    Text(filter.title(language: language)).tag(filter)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 6, trailing: 16))
+                    Section {
+                        DashboardCardView(orders: filteredOrders)
+                            .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 2, trailing: 16))
                             .listRowBackground(Color.clear)
+
+                        Picker("Order group", selection: $orderGroupFilter) {
+                            ForEach(OrderGroupFilter.allCases) { filter in
+                                Text(filter.title(language: language)).tag(filter)
+                            }
                         }
+                        .pickerStyle(.segmented)
+                        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 6, trailing: 16))
+                        .listRowBackground(Color.clear)
+                    }
 
-                        Section(L(.orders)) {
-                            if filteredOrders.isEmpty {
-                                ContentUnavailableView(
-                                    L(.nothingFound),
-                                    systemImage: "magnifyingglass",
-                                    description: Text(L(.tryDifferentSearch))
-                                )
-                                .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 18, trailing: 16))
-                                .listRowBackground(Color.clear)
-                            } else {
-                                let visibleOrders = sortedOrders(filteredOrders)
-                                ForEach(visibleOrders) { order in
-                                    Button {
-                                        selectedOrder = order
-                                    } label: {
-                                        HStack(spacing: 10) {
-                                            VStack(alignment: .leading, spacing: 10) {
-                                                HStack {
-                                                    Text(order.clientName)
-                                                        .font(.headline)
-                                                        .foregroundStyle(AppTheme.textPrimary)
-                                                    Spacer()
-                                                    Text(order.status.title(language: language))
-                                                        .font(.caption.weight(.semibold))
-                                                        .foregroundStyle(.white)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 4)
-                                                        .background(statusColor(order.status))
-                                                        .clipShape(Capsule())
-                                                }
-
-                                                Text(order.productType)
-                                                    .font(.subheadline)
-                                                    .foregroundStyle(AppTheme.textSecondary)
-
-                                                HStack {
-                                                    Label {
-                                                        Text(order.deadline, format: .dateTime.day().month().year())
-                                                    } icon: {
-                                                        Image(systemName: "calendar")
-                                                    }
-
-                                                    Spacer()
-
-                                                    Text("\(L(.profit)): \(AppTheme.rubles(order.profit))")
-                                                        .font(.caption.weight(.semibold))
-                                                        .foregroundStyle(order.profit >= 0 ? .green : .red)
-                                                }
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
+                    Section(L(.orders)) {
+                        if filteredOrders.isEmpty {
+                            ContentUnavailableView(
+                                L(.nothingFound),
+                                systemImage: "magnifyingglass",
+                                description: Text(L(.tryDifferentSearch))
+                            )
+                            .listRowInsets(EdgeInsets(top: 18, leading: 16, bottom: 18, trailing: 16))
+                            .listRowBackground(Color.clear)
+                        } else {
+                            let visibleOrders = sortedOrders(filteredOrders)
+                            ForEach(visibleOrders) { order in
+                                Button {
+                                    selectedOrder = order
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        VStack(alignment: .leading, spacing: 10) {
+                                            HStack {
+                                                Text(order.clientName)
+                                                    .font(.headline)
+                                                    .foregroundStyle(AppTheme.textPrimary)
+                                                Spacer()
+                                                Text(order.status.title(language: language))
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 12)
+                                                    .padding(.vertical, 4)
+                                                    .background(statusColor(order.status))
+                                                    .clipShape(Capsule())
                                             }
 
-                                            Image(systemName: "chevron.right")
-                                                .font(.caption.weight(.bold))
-                                                .foregroundStyle(.tertiary)
+                                            Text(order.productType)
+                                                .font(.subheadline)
+                                                .foregroundStyle(AppTheme.textSecondary)
+
+                                            HStack {
+                                                Label {
+                                                    Text(order.deadline, format: .dateTime.day().month().year())
+                                                } icon: {
+                                                    Image(systemName: "calendar")
+                                                }
+
+                                                Spacer()
+
+                                                Text("\(L(.profit)): \(AppTheme.rubles(order.profit))")
+                                                    .font(.caption.weight(.semibold))
+                                                    .foregroundStyle(order.profit >= 0 ? .green : .red)
+                                            }
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
                                         }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .appCardStyle()
+
+                                        Image(systemName: "chevron.right")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.tertiary)
                                     }
-                                    .buttonStyle(.plain)
-                                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
-                                    .listRowBackground(Color.clear)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .appCardStyle()
                                 }
-                                .onDelete { offsets in
-                                    deleteOrders(at: offsets, rows: visibleOrders)
-                                }
+                                .buttonStyle(.plain)
+                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                                .listRowBackground(Color.clear)
+                            }
+                            .onDelete { offsets in
+                                deleteOrders(at: offsets, rows: visibleOrders)
                             }
                         }
                     }
-                    .scrollContentBackground(.hidden)
-                    .listStyle(.plain)
-                    .listSectionSpacing(0)
+                }
+                .scrollContentBackground(.hidden)
+                .listStyle(.plain)
+                .listSectionSpacing(0)
                 }
             }
             .navigationTitle(L(.orders))
@@ -174,14 +173,10 @@ struct OrderListView: View {
 
     private func statusColor(_ status: OrderStatus) -> Color {
         switch status {
-        case .new:
-            return AppTheme.accentSecondary
-        case .inProgress:
-            return .orange
-        case .ready:
-            return .mint
-        case .delivered:
-            return .green
+        case .new: AppTheme.accentSecondary
+        case .inProgress: .orange
+        case .ready: .mint
+        case .delivered: .green
         }
     }
 
@@ -192,11 +187,8 @@ struct OrderListView: View {
     }
 
     private func sortedOrders(_ orders: [Order]) -> [Order] {
-        switch deadlineSort {
-        case .nearestFirst:
-            return orders.sorted { $0.deadline < $1.deadline }
-        case .latestFirst:
-            return orders.sorted { $0.deadline > $1.deadline }
+        orders.sorted {
+            deadlineSort == .nearestFirst ? $0.deadline < $1.deadline : $0.deadline > $1.deadline
         }
     }
 }
@@ -226,12 +218,9 @@ private enum OrderGroupFilter: String, CaseIterable, Identifiable {
 
     func matches(_ status: OrderStatus) -> Bool {
         switch self {
-        case .all:
-            return true
-        case .active:
-            return status != .delivered
-        case .completed:
-            return status == .delivered
+        case .all: true
+        case .active: status != .delivered
+        case .completed: status == .delivered
         }
     }
 }
@@ -252,16 +241,12 @@ private struct DashboardCardView: View {
         orders.reduce(0) { $0 + $1.price }
     }
 
-    private var totalCost: Double {
-        orders.reduce(0) { $0 + $1.cost }
-    }
-
     private var totalProfit: Double {
-        totalRevenue - totalCost
+        orders.reduce(0) { $0 + $1.profit }
     }
 
     var body: some View {
-            VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(L(.orders))

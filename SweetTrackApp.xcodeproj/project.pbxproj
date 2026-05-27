@@ -30,7 +30,7 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		469AC8802F7293FC00002A06 /* SweetTrackApp */ = {
+		469AC8802F7293FC00002A06 /* SweetTrack */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SweetTrack;
 			sourceTree = "<group>";
@@ -65,7 +65,7 @@
 		469AC8752F7293FC00002A06 = {
 			isa = PBXGroup;
 			children = (
-				469AC8802F7293FC00002A06 /* SweetTrackApp */,
+				469AC8802F7293FC00002A06 /* SweetTrack */,
 				469AC87F2F7293FC00002A06 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -96,7 +96,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				469AC8802F7293FC00002A06 /* SweetTrackApp */,
+				469AC8802F7293FC00002A06 /* SweetTrack */,
 			);
 			name = SweetTrackApp;
 			packageProductDependencies = (
@@ -119,8 +119,6 @@
 				469AC88D2F72940000002A06 /* PBXTargetDependency */,
 			);
 			name = SweetTrackAppTests;
-			packageProductDependencies = (
-			);
 			productName = SweetTrackAppTests;
 			productReference = 469AC88B2F7293FF00002A06 /* SweetTrackAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -139,8 +137,6 @@
 				469AC8972F72940000002A06 /* PBXTargetDependency */,
 			);
 			name = SweetTrackAppUITests;
-			packageProductDependencies = (
-			);
 			productName = SweetTrackAppUITests;
 			productReference = 469AC8952F72940000002A06 /* SweetTrackAppUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
@@ -177,6 +173,8 @@
 			);
 			mainGroup = 469AC8752F7293FC00002A06;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 469AC87F2F7293FC00002A06 /* Products */;
 			projectDirPath = "";

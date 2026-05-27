@@ -47,7 +47,7 @@ struct RecipeFormView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     AppSectionTitle(text: L(.ingredients))
-                    ForEach(Array(ingredientRows.indices), id: \.self) { index in
+                    ForEach(ingredientRows.indices, id: \.self) { index in
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 TextField(L(.title), text: $ingredientRows[index].name)

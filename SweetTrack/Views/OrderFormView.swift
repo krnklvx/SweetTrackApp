@@ -123,8 +123,7 @@ struct OrderFormView: View {
     }
 
     private var recipeUnitTitle: String {
-        guard let r = selectedRecipe else { return L(.quantity) }
-        return r.baseUnitEnum == .grams ? L(.weight) : L(.qty)
+        selectedRecipe.map { $0.baseUnitEnum == .grams ? L(.weight) : L(.qty) } ?? L(.quantity)
     }
 
     private func localizedError(_ value: String) -> String {
